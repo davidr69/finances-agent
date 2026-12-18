@@ -53,8 +53,11 @@ public class MyConsumer {
 			int accountNumber = Integer.parseInt(accountId);
 			int yearInt = Integer.parseInt(year);
 			chatBot.workflow(payload, accountNumber, yearInt);
-		}  catch (NumberFormatException e) {
+		} catch (NumberFormatException e) {
 			log.error("Invalid account id: {}", accountId);
+		} catch (RuntimeException e) {
+			log.error("Failed to process {} for account {}", filename, accountId, e);
+			throw e;
 		}
 	}
 

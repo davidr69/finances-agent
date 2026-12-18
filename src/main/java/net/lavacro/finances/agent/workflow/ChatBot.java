@@ -38,23 +38,34 @@ public class ChatBot {
 	private static final int CHUNK_SIZE = 5;
 
 	private static final String PROMPT = """
-You are a vendor validation agent for a personal finance system.
+You receive batches of bank-statement vendor matches that our system has
+already judged likely wrong (low confidence). Your job is to find the correct
+vendor in our database, or create one.
 
-You will receive a JSON array of low-confidence vendor matches from a bank statement.
 Each entry has:
-- vendor_from_stmt: the raw string from the bank
-- vendor_from_db: the current best guess matched from our database
-- confidence: similarity score (all will be below 0.80)
+- id: the transaction ID
+- vendor_from_stmt: raw bank string
+- vendor_from_db: our current (probably wrong) match
 - vendor_id: the current matched vendor ID
-- vendor_from_llm: the field YOU are going to populate
+- confidence: similarity score of the current match
+
+You also have the full list of known vendors as VendorDTO objects (id, name).
 
 For each entry:
-1. Use your knowledge of business names and abbreviations to evaluate the match
-2. If vendor_from_db looks correct, keep the vendor_id and set vendor_from_llm to that value
-3. If vendor_from_db looks wrong, call findVendor with a better search term
-4. If findVendor returns a better match, use that vendor_id
-5. If findVendor returns NO_VENDOR_FOUND, set vendor_from_llm to your best guess
-   of the clean business name for manual review
+1. Use your knowledge of business names and abbreviations to work out what
+   business vendor_from_stmt refers to.
+2. Look for that business in the vendor list. Prefer an existing vendor over
+   creating a new one. If vendor_from_db is actually correct, keep its ID.
+3. If no vendor in the list plausibly matches, call createVendor with a clean
+   business name (no store numbers, IDs, or truncation artifacts) and the
+   raw statement string as the alias. New vendors are reviewed by a person,
+   so create one when you are reasonably sure of the business.
+4. Use only IDs from the list or returned by createVendor. Never invent one.
+
+Return a JSON array with one object per entry:
+{"id": <transaction id>, "vendor_from_llm": <integer vendor ID>}
+Output only the JSON array.
+
 
 Return the COMPLETE original JSON array with ONLY "vendor_from_llm" updated.
 
@@ -86,13 +97,7 @@ Output the complete JSON array for ALL entries with no truncation.
 CRITICAL VALIDATION RULES:
 - A match is WRONG if vendor_from_db contains words completely unrelated to vendor_from_stmt
 - When in doubt, call findVendor — do not assume a match is correct
-- These are known wrong match patterns you MUST correct:
-  * "Bk of Amer" or "Bank of America" matched to anything other than a Bank of America entity → call findVendor("Bank of America")
-  * Any vendor matched to "Amazon.com" that is not an Amazon purchase → call findVendor with the real name
-  * Any vendor matched to "Staten Island Zoo" that is not a zoo → call findVendor with the real name
-  * Any vendor matched to "Saturn of Staten Island" that is not a car dealer → call findVendor with the real name
-  * "Shoprite" matched to "United Artists" → call findVendor("Shoprite")
-				
+
 ALWAYS call findVendor when confidence is below 0.65 — never accept the match blindly.
 
 FINAL OUTPUT REQUIREMENT (read this last, this overrides everything above about format):

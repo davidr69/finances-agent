@@ -30,6 +30,7 @@ repositories {
 
 ext {
 	set('springAiVersion', "2.1.0")
+	springCloudVersion = "2026.0.0"
 }
 
 dependencies {
@@ -47,7 +48,7 @@ dependencies {
 	implementation 'org.springframework.ai:spring-ai-vector-store-advisor'
 
 	// for LLM retries (sometimes get 400 from Anthropic)
-	implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.4.0'
+	implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-reactor-resilience4j'
 
 	implementation 'org.postgresql:postgresql:42.7.15'
 
@@ -67,6 +68,7 @@ dependencies {
 dependencyManagement {
 	imports {
 		mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+		mavenBom "org.springframework.cloud:spring-cloud-dependencies:$springCloudVersion"
 	}
 }
 
