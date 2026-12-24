@@ -57,22 +57,6 @@ public class ActionService {
 		log.info("Completed adding transactions");
 	}
 
-	public void addToStagingTableUsingLlm(String json, int accountId) {
-		ObjectMapper mapper = new ObjectMapper();
-		List<StmtTransaction> transactions = null;
-		try {
-			transactions = mapper.readValue(json.getBytes(StandardCharsets.UTF_8), new TypeReference<>(){});
-		} catch(Exception e) {
-			log.error("Deserialization error: {}", e.getMessage());
-			log.warn("Deserialization source: {}", json);
-		}
-		if(transactions != null) {
-			addToStagingTable(transactions, accountId);
-		} else {
-			log.warn("No transactions found");
-		}
-	}
-
 	public boolean hasUnmergedEntries(int account, String statementGroup) {
 		Long num = (Long) jdbcClient.sql(HAS_UNMERGED)
 				.param(account)

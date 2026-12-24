@@ -12,10 +12,12 @@ import net.lavacro.finances.agent.workflow.parsers.StatementParserFactory;
 import net.lavacro.finances.agent.config.ThreadLocalContext;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -25,7 +27,6 @@ import org.apache.pdfbox.Loader;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
-import java.util.Objects;
 
 @Service
 @Slf4j
@@ -217,34 +218,27 @@ If you write anything else first, you have failed this task.
 			final String fullPrompt = json + "\n\nREMINDER: Respond with ONLY the JSON array. No narration. Start with [ and end with ].";
 
 			log.info("Validating ...");
-			ChatResponse response = Retry.decorateSupplier(retry, () ->
-				chatClient.prompt()
-					.system(PROMPT)
-					.user(fullPrompt)
-					.tools(vendorTool)
-					.call()
-					.chatResponse()
+			ResponseEntity<ChatResponse, List<StmtTransaction>> response = Retry.decorateSupplier(retry, () ->
+					chatClient.prompt()
+							.system(PROMPT)
+							.user(fullPrompt)
+							.tools(vendorTool)
+							.call()
+							.responseEntity(new ParameterizedTypeReference<List<StmtTransaction>>() {}, ChatClient.EntityParamSpec::validateSchema)
 			).get();
 
-			if(response == null) {
+			if(response.entity() == null) {
 				log.error("No response from chat client");
 				continue;
 			}
 
-			String jsonResponse = Objects.requireNonNull(response.getResult()).getOutput().getText();
-			assert jsonResponse != null;
-			int jsonStart = jsonResponse.indexOf('[');
-
-			if(jsonStart > 0) {
-				jsonResponse = jsonResponse.substring(jsonStart);
-			}
-
-			log.info("Response: {}", jsonResponse);
-			Usage usage = response.getMetadata().getUsage();
+			log.info("Response: {}", response.entity());
+			assert response.getResponse() != null;
+			Usage usage = response.getResponse().getMetadata().getUsage();
 			log.info("Total tokens: {}", usage.getTotalTokens());
 			log.info("Native usage: {}", usage.getNativeUsage());
 
-			actionService.addToStagingTableUsingLlm(jsonResponse, account);
+			actionService.addToStagingTable(response.entity(), account);
 		}
 	}
 }
