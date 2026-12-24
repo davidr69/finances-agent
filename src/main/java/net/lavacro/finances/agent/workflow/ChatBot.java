@@ -218,6 +218,7 @@ If you write anything else first, you have failed this task.
 			final String fullPrompt = json + "\n\nREMINDER: Respond with ONLY the JSON array. No narration. Start with [ and end with ].";
 
 			log.info("Validating ...");
+			// https://spring.io/blog/2026/06/23/spring-ai-self-correcting-structured-output
 			ResponseEntity<ChatResponse, List<StmtTransaction>> response = Retry.decorateSupplier(retry, () ->
 					chatClient.prompt()
 							.system(PROMPT)
