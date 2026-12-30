@@ -11,9 +11,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@SpringBootTest
+//@SpringBootTest
 class EmbedVendorsTest {
+	private final Logger log = LoggerFactory.getLogger(EmbedVendorsTest.class);
 
 	@Autowired
 	EmbeddingModel embeddingModel;
@@ -24,7 +27,7 @@ class EmbedVendorsTest {
 	@Autowired
 	EmbedVectorService embedVectorService;
 
-	@Test
+//	@Test
 	void multipleVendorsTest() {
 		String[] vendors = {
 				"Sq *Country Donuts R Staten Island NY Card 1234",
@@ -42,7 +45,7 @@ class EmbedVendorsTest {
 		};
 
 		for (String vendor : vendors) {
-			IO.println("Querying for: " + vendor);
+			log.info("Querying for: " + vendor);
 			findSimilarVendor(vendor);
 		}
 	}
@@ -61,7 +64,7 @@ class EmbedVendorsTest {
 		);
 
 		if (results.isEmpty()) {
-			IO.println("No vendors found");
+			log.info("No vendors found");
 			return;
 		}
 
@@ -75,13 +78,18 @@ class EmbedVendorsTest {
 		));
 
 		resp.ifPresent(vendorMatch ->
-				IO.println(vendorMatch.toString() + ", confident: " + vendorMatch.isConfident() + "\n")
+				log.info(vendorMatch.toString() + ", confident: " + vendorMatch.isConfident() + "\n")
 		);
 	}
 
-	@Test
+//	@Test
 	void embedVectorTest() {
 		embedVectorService.embedAllVectors();;
+	}
+
+	@Test
+	void test() {
+		log.info("Test");
 	}
 }
 

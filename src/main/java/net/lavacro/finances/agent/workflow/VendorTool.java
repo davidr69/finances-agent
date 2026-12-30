@@ -3,6 +3,7 @@ package net.lavacro.finances.agent.workflow;
 import com.pgvector.PGvector;
 import lombok.RequiredArgsConstructor;
 import net.lavacro.finances.agent.dto.StmtTransaction;
+import net.lavacro.finances.agent.dto.VendorDTO;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,6 +31,13 @@ public class VendorTool {
 	FROM entities
 	ORDER BY embedding <=> ?::vector
 	LIMIT 1
+	""";
+
+	@Language("SQL")
+	private final static String GET_ALL_VENDORS = """
+	SELECT id, description
+	FROM entities
+	ORDER BY description
 	""";
 
 	public void findVendor(StmtTransaction transaction) {
@@ -82,5 +90,13 @@ public class VendorTool {
 		);
 
 		return "vendor_id:" + newId;
+	}
+
+	@Tool(description = "Get all vendor ID's and their corresponding descriptions.")
+	public List<VendorDTO> getAllVendors() {
+		return jdbcTemplate.query(GET_ALL_VENDORS, (rs, rowNum) -> new VendorDTO(
+				rs.getInt("id"),
+				rs.getString("description")
+		));
 	}
 }
